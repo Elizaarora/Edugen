@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EduGen Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════ */
+:root {
+  --bg:       #0a0e1a;
+  --surface:  #111827;
+  --surface2: #1a2236;
+  --teal:     #38bd96;
+  --amber:    #f5a623;
+  --purple:   #8b7cf8;
+  --coral:    #f06a6a;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --border:   #1e2d45;
+}
+
+/* ═══════════════════════════════════════════════════
+   RESET + BASE
+═══════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  line-height:1.6;
+  min-height:100vh;
+}
+
+/* ═══════════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════════ */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{opacity:0;max-height:0}to{opacity:1;max-height:4000px}}
+@keyframes glow{0%,100%{box-shadow:0 0 6px var(--teal)}50%{box-shadow:0 0 18px var(--teal),0 0 36px rgba(56,189,150,.3)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes bounceIn{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+
+/* ═══════════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════════ */
+header{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:14px 28px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  position:sticky;top:0;z-index:100;
+  backdrop-filter:blur(12px);
+}
+header h1{font-size:18px;font-weight:700;letter-spacing:-.3px}
+header h1 span{color:var(--teal)}
+.pulse-dot{
+  width:9px;height:9px;border-radius:50%;
+  background:var(--teal);
+  animation:pulse 2s infinite;
+  flex-shrink:0;
+}
+.model-badge{
+  margin-left:auto;
+  background:rgba(56,189,150,.12);
+  border:1px solid rgba(56,189,150,.3);
+  color:var(--teal);
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  padding:3px 10px;
+  border-radius:20px;
+  letter-spacing:.3px;
+}
+
+/* ═══════════════════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════════════════ */
+.main-wrap{
+  max-width:1380px;
+  margin:0 auto;
+  padding:24px 24px 60px;
+}
+.top-grid{
+  display:grid;
+  grid-template-columns:1fr 380px;
+  gap:20px;
+  margin-bottom:24px;
+}
+@media(max-width:900px){.top-grid{grid-template-columns:1fr}}
+
+/* ═══════════════════════════════════════════════════
+   PANELS / CARDS
+═══════════════════════════════════════════════════ */
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px;
+}
+.panel-title{
+  font-size:12px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.8px;
+  color:var(--muted);
+  margin-bottom:14px;
+}
+
+/* ═══════════════════════════════════════════════════
+   INPUT PANEL
+═══════════════════════════════════════════════════ */
+textarea{
+  width:100%;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  padding:12px 14px;
+  resize:vertical;
+  outline:none;
+  transition:border-color .2s;
+}
+textarea:focus{border-color:var(--teal)}
+
+.selects-row{
+  display:flex;gap:10px;margin-top:12px;
+}
+.selects-row select{
+  flex:1;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  padding:8px 10px;
+  outline:none;
+  cursor:pointer;
+  transition:border-color .2s;
+}
+.selects-row select:focus{border-color:var(--teal)}
+
+.run-btn{
+  width:100%;
+  margin-top:14px;
+  padding:12px;
+  background:var(--teal);
+  color:#0a0e1a;
+  font-family:'Inter',sans-serif;
+  font-weight:700;
+  font-size:14px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  transition:background .2s,transform .1s,opacity .2s;
+  letter-spacing:.2px;
+}
+.run-btn:hover:not(:disabled){background:#2fa882;transform:translateY(-1px)}
+.run-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.run-btn.running{
+  background:var(--surface2);
+  color:var(--amber);
+  border:1px solid var(--amber);
+  animation:pulse 1.5s infinite;
+}
+
+/* ═══════════════════════════════════════════════════
+   TRACE LOG
+═══════════════════════════════════════════════════ */
+.trace-panel{
+  position:sticky;top:70px;
+  max-height:calc(100vh - 100px);
+  overflow-y:auto;
+}
+.trace-body{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow-y:auto}
+.trace-row{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  padding:4px 8px;
+  border-radius:6px;
+  background:var(--surface2);
+  animation:fadeInUp .25s ease;
+}
+.trace-done{color:var(--teal)}
+.trace-running{color:var(--amber)}
+.trace-error{color:var(--coral)}
+.trace-complete{
+  color:var(--teal);
+  font-weight:600;
+  margin-top:8px;
+  text-align:center;
+  animation:bounceIn .4s ease;
+}
+
+/* ═══════════════════════════════════════════════════
+   STAGE CARDS
+═══════════════════════════════════════════════════ */
+.stages-section{display:flex;flex-direction:column;gap:14px}
+
+.stage-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+  transition:border-color .3s;
+}
+.stage-card.teal-card{border-left:3px solid var(--teal)}
+.stage-card.amber-card{border-left:3px solid var(--amber)}
+.stage-card.running-card{
+  border-color:var(--amber);
+  animation:glow 1.5s infinite;
+}
+.stage-card.done-card{border-left-color:var(--teal)!important}
+
+.stage-header{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 18px;
+  cursor:pointer;
+  user-select:none;
+  transition:background .15s;
+}
+.stage-header:hover{background:rgba(255,255,255,.03)}
+
+.num-badge{
+  width:28px;height:28px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:12px;flex-shrink:0;
+  transition:transform .2s;
+}
+.teal-badge{background:rgba(56,189,150,.2);color:var(--teal)}
+.amber-badge{background:rgba(245,166,35,.2);color:var(--amber)}
+
+.stage-meta{flex:1}
+.stage-name{font-weight:600;font-size:14px}
+.stage-desc{font-size:12px;color:var(--muted);margin-top:1px}
+
+.status-badge{
+  font-size:11px;font-weight:600;
+  padding:3px 10px;border-radius:20px;
+  transition:all .3s;
+  white-space:nowrap;
+}
+.status-waiting{color:var(--muted);background:rgba(100,116,139,.1)}
+.status-running{
+  color:#fff;background:var(--amber);
+  animation:pulse 1s infinite;
+}
+.status-done{color:#fff;background:var(--teal);animation:bounceIn .35s ease}
+.status-error{color:#fff;background:var(--coral)}
+
+.chevron{
+  font-size:12px;color:var(--muted);
+  transition:transform .3s;
+  flex-shrink:0;
+}
+.chevron.open{transform:rotate(180deg)}
+
+.stage-body{
+  padding:0 18px;
+  max-height:0;overflow:hidden;
+  transition:max-height .5s cubic-bezier(.4,0,.2,1), padding .3s;
+}
+.stage-body.open{
+  max-height:5000px;
+  padding:0 18px 18px;
+}
+
+/* ═══════════════════════════════════════════════════
+   JSON BLOCK
+═══════════════════════════════════════════════════ */
+.json-block{
+  background:#0d1424;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px 16px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  line-height:1.7;
+  overflow-x:auto;
+  white-space:pre;
+  animation:fadeInUp .3s ease;
+}
+
+/* ═══════════════════════════════════════════════════
+   SCRIPT STAGE SPECIAL LAYOUT
+═══════════════════════════════════════════════════ */
+.script-sections{display:flex;flex-direction:column;gap:24px}
+
+/* scene cards */
+.scene-cards{display:flex;flex-direction:column;gap:12px}
+.scene-card{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  animation:fadeInUp .3s ease;
+}
+.scene-header{
+  background:#0d1424;
+  padding:10px 16px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  font-weight:600;
+  color:var(--teal);
+  display:flex;align-items:center;gap:8px;
+}
+.scene-body{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  font-size:11px;padding:3px 10px;
+  border-radius:20px;font-weight:500;
+}
+.chip-teal{background:rgba(56,189,150,.15);color:var(--teal);border:1px solid rgba(56,189,150,.3)}
+.chip-purple{background:rgba(139,124,248,.15);color:var(--purple);border:1px solid rgba(139,124,248,.3)}
+.chip-amber{background:rgba(245,166,35,.15);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+
+.content-label{
+  font-size:10px;font-weight:700;letter-spacing:.8px;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:4px;
+}
+.narration-box{
+  background:rgba(255,255,255,.04);
+  border-radius:8px;padding:10px 12px;
+  font-size:13px;line-height:1.65;color:var(--text);
+}
+.analogy-box{
+  background:rgba(245,166,35,.07);
+  border:1px solid rgba(245,166,35,.2);
+  border-radius:8px;padding:10px 12px;
+  font-size:13px;line-height:1.65;color:#fcd68a;
+}
+.visual-text{font-style:italic;color:var(--muted);font-size:12px}
+
+/* section titles */
+.section-title{
+  font-size:13px;font-weight:700;
+  color:var(--text);
+  display:flex;align-items:center;gap:8px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--border);
+}
+.section-title .dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+
+/* mind map */
+.mindmap{
+  display:flex;flex-direction:column;
+  align-items:center;gap:20px;
+  padding:24px 16px;
+  background:var(--surface2);
+  border-radius:12px;
+  border:1px solid var(--border);
+}
+.mm-center{
+  background:var(--teal);color:#0a0e1a;
+  border-radius:24px;padding:10px 28px;
+  font-weight:700;font-size:15px;
+  box-shadow:0 0 20px rgba(56,189,150,.4);
+  animation:glow 3s infinite;
+}
+.mm-connector{
+  width:2px;height:16px;background:var(--border);
+}
+.mm-branches{
+  display:flex;flex-wrap:wrap;
+  justify-content:center;gap:16px;
+}
+.mm-branch-group{
+  display:flex;flex-direction:column;
+  align-items:center;gap:8px;
+}
+.mm-branch{
+  background:var(--purple);color:#fff;
+  border-radius:16px;padding:6px 18px;
+  font-size:13px;font-weight:600;
+  box-shadow:0 2px 10px rgba(139,124,248,.3);
+}
+.mm-leaves{
+  display:flex;flex-direction:column;gap:5px;
+  align-items:center;
+}
+.mm-leaf{
+  background:transparent;
+  border:1px solid #334155;
+  border-radius:10px;
+  padding:3px 12px;
+  font-size:11px;
+  color:#94a3b8;
+}
+
+/* key takeaways */
+.takeaway-list{display:flex;flex-direction:column;gap:8px}
+.takeaway-item{
+  background:var(--surface2);
+  border-left:3px solid var(--teal);
+  border-radius:0 8px 8px 0;
+  padding:10px 14px;
+  font-size:13px;
+  line-height:1.5;
+  animation:fadeInUp .3s ease;
+}
+
+/* raw json toggle */
+.toggle-btn{
+  background:none;
+  border:1px solid var(--border);
+  border-radius:8px;
+  color:var(--muted);
+  font-size:12px;
+  padding:6px 14px;
+  cursor:pointer;
+  transition:all .2s;
+  font-family:'Inter',sans-serif;
+}
+.toggle-btn:hover{border-color:var(--teal);color:var(--teal)}
+
+/* error display */
+.error-msg{
+  background:rgba(240,106,106,.1);
+  border:1px solid rgba(240,106,106,.3);
+  border-radius:8px;
+  padding:10px 14px;
+  color:var(--coral);
+  font-size:12px;
+  font-family:'JetBrains Mono',monospace;
+}
+
+/* download button */
+.download-btn{
+  display:block;
+  text-align:center;
+  padding:13px;
+  background:var(--teal);
+  color:#0a0e1a;
+  font-family:'Inter',sans-serif;
+  font-weight:700;
+  font-size:14px;
+  text-decoration:none;
+  border-radius:10px;
+  letter-spacing:.2px;
+  transition:background .2s,transform .1s;
+}
+.download-btn:hover{background:#2fa882;transform:translateY(-1px)}
+
+.assembler-meta{
+  display:flex;gap:10px;flex-wrap:wrap;
+  margin-bottom:14px;
+}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+<header>
+  <div class="pulse-dot"></div>
+  <h1>Edu<span>Gen</span> Pipeline</h1>
+  <span class="model-badge" id="modelBadge">loading…</span>
+</header>
+
+<div class="main-wrap">
+
+  <!-- ═══════════════════════════ TOP GRID ═══════════════════════════ -->
+  <div class="top-grid">
+
+    <!-- LEFT: Input Panel -->
+    <div class="panel">
+      <div class="panel-title">Student Request</div>
+
+      <textarea id="promptInput" rows="3"
+        placeholder="e.g. Teach me algebra, I'm in 10th grade"
+      >Teach me algebra, I'm in 10th grade</textarea>
+
+      <div class="selects-row">
+        <select id="gradeSelect">
+          <option value="6">Grade 6</option>
+          <option value="8">Grade 8</option>
+          <option value="10" selected>Grade 10</option>
+          <option value="12">Grade 12</option>
+        </select>
+        <select id="domainSelect">
+          <option value="mathematics" selected>Mathematics</option>
+          <option value="physics">Physics</option>
+          <option value="chemistry">Chemistry</option>
+          <option value="biology">Biology</option>
+          <option value="history">History</option>
+        </select>
+        <select id="outputSelect">
+          <option value="auto" selected>Auto-detect</option>
+          <option value="video">Video</option>
+          <option value="slides">Slides</option>
+          <option value="audio">Audio</option>
+          <option value="animation">Animation</option>
+        </select>
+      </div>
+
+      <button class="run-btn" id="runBtn" onclick="runPipeline()">▶ Run Pipeline</button>
+    </div>
+
+    <!-- RIGHT: Live Trace -->
+    <div class="panel trace-panel">
+      <div class="panel-title">Live Trace</div>
+      <div class="trace-body" id="traceLog"></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════ STAGE CARDS ═══════════════════════════ -->
+  <div class="stages-section">
+
+    <!-- Stage 1: Intent Classifier -->
+    <div class="stage-card teal-card" id="card-intent">
+      <div class="stage-header" onclick="toggleCard('intent')">
+        <div class="num-badge teal-badge">01</div>
+        <div class="stage-meta">
+          <div class="stage-name">Intent Classifier</div>
+          <div class="stage-desc">topic · output type · audience</div>
+        </div>
+        <span class="status-badge status-waiting" id="status-intent">waiting</span>
+        <span class="chevron" id="chevron-intent">▼</span>
+      </div>
+      <div class="stage-body" id="body-intent"></div>
+    </div>
+
+    <!-- Stage 2: RAG Enrichment -->
+    <div class="stage-card teal-card" id="card-rag">
+      <div class="stage-header" onclick="toggleCard('rag')">
+        <div class="num-badge teal-badge">02</div>
+        <div class="stage-meta">
+          <div class="stage-name">RAG Enrichment</div>
+          <div class="stage-desc">NCERT chunks · prerequisites · misconceptions</div>
+        </div>
+        <span class="status-badge status-waiting" id="status-rag">waiting</span>
+        <span class="chevron" id="chevron-rag">▼</span>
+      </div>
+      <div class="stage-body" id="body-rag"></div>
+    </div>
+
+    <!-- Stage 3: Output Router -->
+    <div class="stage-card teal-card" id="card-router">
+      <div class="stage-header" onclick="toggleCard('router')">
+        <div class="num-badge teal-badge">03</div>
+        <div class="stage-meta">
+          <div class="stage-name">Output Router</div>
+          <div class="stage-desc">template selection · fallback chain</div>
+        </div>
+        <span class="status-badge status-waiting" id="status-router">waiting</span>
+        <span class="chevron" id="chevron-router">▼</span>
+      </div>
+      <div class="stage-body" id="body-router"></div>
+    </div>
+
+    <!-- Stage 4: Prompt Enhancer -->
+    <div class="stage-card amber-card" id="card-enhancer">
+      <div class="stage-header" onclick="toggleCard('enhancer')">
+        <div class="num-badge amber-badge">04</div>
+        <div class="stage-meta">
+          <div class="stage-name">Prompt Enhancer</div>
+          <div class="stage-desc">LLM call · structured content spec</div>
+        </div>
+        <span class="status-badge status-waiting" id="status-enhancer">waiting</span>
+        <span class="chevron" id="chevron-enhancer">▼</span>
+      </div>
+      <div class="stage-body" id="body-enhancer"></div>
+    </div>
+
+    <!-- Stage 5: Script Generator -->
+    <div class="stage-card amber-card" id="card-script">
+      <div class="stage-header" onclick="toggleCard('script')">
+        <div class="num-badge amber-badge">05</div>
+        <div class="stage-meta">
+          <div class="stage-name">Script Generator</div>
+          <div class="stage-desc">LLM call · narration · mind map · takeaways</div>
+        </div>
+        <span class="status-badge status-waiting" id="status-script">waiting</span>
+        <span class="chevron" id="chevron-script">▼</span>
+      </div>
+      <div class="stage-body" id="body-script"></div>
+    </div>
+
+    <!-- Stage 6: File Assembly -->
+    <div class="stage-card" style="border-left:3px solid var(--teal)" id="card-assembler">
+      <div class="stage-header" onclick="toggleCard('assembler')">
+        <div class="num-badge teal-badge">06</div>
+        <div class="stage-meta">
+          <div class="stage-name">File Assembly</div>
+          <div class="stage-desc">builds PowerPoint · mind map image · download</div>
+        </div>
+        <span class="status-badge status-waiting" id="status-assembler">waiting</span>
+        <span class="chevron" id="chevron-assembler">▼</span>
+      </div>
+      <div class="stage-body" id="body-assembler"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let running = false;
+let startTime = 0;
+
+// Populate model badge from backend so it's never hardcoded
+fetch('/api/info').then(r => r.json()).then(d => {
+  document.getElementById('modelBadge').textContent = d.model || 'gemini';
+}).catch(() => {
+  document.getElementById('modelBadge').textContent = 'gemini';
+});
+
+/* ═══════════════════════════════════════════════════
+   CARD TOGGLE
+═══════════════════════════════════════════════════ */
+function toggleCard(stage) {
+  const body = document.getElementById('body-' + stage);
+  const chev = document.getElementById('chevron-' + stage);
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chev.classList.toggle('open', !isOpen);
+}
+
+function openCard(stage) {
+  document.getElementById('body-' + stage).classList.add('open');
+  document.getElementById('chevron-' + stage).classList.add('open');
+}
+
+/* ═══════════════════════════════════════════════════
+   STATUS BADGE
+═══════════════════════════════════════════════════ */
+function setStatus(stage, state, label) {
+  const el = document.getElementById('status-' + stage);
+  el.className = 'status-badge status-' + state;
+  el.textContent = label;
+}
+
+function resetAll() {
+  ['intent','rag','router','enhancer','script','assembler'].forEach(s => {
+    setStatus(s, 'waiting', 'waiting');
+    document.getElementById('body-' + s).innerHTML = '';
+    document.getElementById('body-' + s).classList.remove('open');
+    document.getElementById('chevron-' + s).classList.remove('open');
+    document.getElementById('card-' + s).classList.remove('running-card','done-card');
+  });
+  document.getElementById('traceLog').innerHTML = '';
+}
+
+/* ═══════════════════════════════════════════════════
+   TRACE LOG
+═══════════════════════════════════════════════════ */
+function addTrace(stage, status, cls) {
+  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+  const row = document.createElement('div');
+  row.className = 'trace-row trace-' + cls;
+  row.textContent = '+' + elapsed + 's · ' + stage + ' · ' + status;
+  const log = document.getElementById('traceLog');
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ═══════════════════════════════════════════════════
+   SYNTAX HIGHLIGHTER (pure JS, no library)
+   Colours JSON keys, string values, numbers, keywords
+═══════════════════════════════════════════════════ */
+function syntaxHighlight(json) {
+  // 1. Escape HTML so < > & don't break the DOM
+  json = json.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  return json.replace(
+    /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+\.?\d*(?:[eE][+\-]?\d+)?)/g,
+    match => {
+      if (/^"/.test(match)) {
+        if (/:$/.test(match))
+          // key  → blue
+          return '<span style="color:#5b9cf6">' + match + '</span>';
+        // string value → teal
+        return '<span style="color:#38bd96">' + match + '</span>';
+      }
+      if (/true|false|null/.test(match))
+        // booleans / null → purple
+        return '<span style="color:#8b7cf8">' + match + '</span>';
+      // number → amber
+      return '<span style="color:#f5a623">' + match + '</span>';
+    }
+  );
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER: stages 1-4 → JSON block
+═══════════════════════════════════════════════════ */
+function renderJson(stage, data) {
+  const body = document.getElementById('body-' + stage);
+  body.innerHTML = '<pre class="json-block">' +
+    syntaxHighlight(JSON.stringify(data, null, 2)) +
+    '</pre>';
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER: stage 5 — special Script layout
+   Shows: scene cards, mind map, key takeaways, raw JSON toggle
+═══════════════════════════════════════════════════ */
+function renderScript(data) {
+  const body = document.getElementById('body-script');
+  let html = '<div class="script-sections">';
+
+  // ── a) Scene / Content Cards ─────────────────────────
+  html += '<div>';
+  html += '<div class="section-title"><span class="dot" style="background:var(--teal)"></span>Script Scenes</div>';
+  html += '<div class="scene-cards" style="margin-top:12px">';
+
+  const content = data.content || [];
+  content.forEach(item => {
+    const voice = item.tts_config?.voice || 'friendly_female';
+    const speed = item.tts_config?.speed || 1.0;
+    html += `
+    <div class="scene-card">
+      <div class="scene-header">
+        <span>&#9654;</span> Scene ${item.id || '?'} &nbsp;·&nbsp; ${escHtml(item.title || '')}
+      </div>
+      <div class="scene-body">
+        <div class="chip-row">
+          <span class="chip chip-teal">&#9200; ${item.duration_s || 0}s</span>
+          <span class="chip chip-purple">&#127908; ${escHtml(voice)}</span>
+          <span class="chip chip-amber">&#9654;&#9654; ${speed}x</span>
+        </div>
+        <div>
+          <div class="content-label">Narration</div>
+          <div class="narration-box">${escHtml(item.full_narration || '')}</div>
+        </div>
+        <div>
+          <div class="content-label">Analogy &#128161;</div>
+          <div class="analogy-box">${escHtml(item.analogy || '')}</div>
+        </div>
+        <div>
+          <div class="content-label">Key Visual</div>
+          <div class="visual-text">${escHtml(item.key_visual || '')}</div>
+        </div>
+      </div>
+    </div>`;
+  });
+  html += '</div></div>';
+
+  // ── b) Mind Map ───────────────────────────────────────
+  const mm = data.mind_map || {};
+  if (mm.central_topic) {
+    html += '<div>';
+    html += '<div class="section-title"><span class="dot" style="background:var(--purple)"></span>Mind Map</div>';
+    html += '<div class="mindmap" style="margin-top:12px">';
+    html += `<div class="mm-center">${escHtml(mm.central_topic)}</div>`;
+    html += '<div class="mm-connector"></div>';
+    html += '<div class="mm-branches">';
+
+    (mm.branches || []).forEach(b => {
+      html += '<div class="mm-branch-group">';
+      html += `<div class="mm-branch">${escHtml(b.branch)}</div>`;
+      html += '<div class="mm-leaves">';
+      (b.leaves || []).forEach(leaf => {
+        html += `<div class="mm-leaf">${escHtml(leaf)}</div>`;
+      });
+      html += '</div></div>';
+    });
+
+    html += '</div></div></div>';
+  }
+
+  // ── c) Key Takeaways ──────────────────────────────────
+  const kts = data.key_takeaways || [];
+  if (kts.length) {
+    html += '<div>';
+    html += '<div class="section-title"><span class="dot" style="background:var(--amber)"></span>Key Takeaways</div>';
+    html += '<div class="takeaway-list" style="margin-top:12px">';
+    kts.forEach((t, i) => {
+      html += `<div class="takeaway-item"><strong>${i+1}.</strong> ${escHtml(t)}</div>`;
+    });
+    html += '</div></div>';
+  }
+
+  // ── d) Raw JSON toggle ────────────────────────────────
+  const rawId = 'raw-script-json';
+  html += `<div>
+    <button class="toggle-btn" onclick="
+      var el=document.getElementById('${rawId}');
+      var open=el.style.display!=='none';
+      el.style.display=open?'none':'block';
+      this.textContent=open?'Show raw JSON ▾':'Hide raw JSON ▴';
+    ">Show raw JSON ▾</button>
+    <pre class="json-block" id="${rawId}" style="margin-top:10px;display:none">${
+      syntaxHighlight(JSON.stringify(data, null, 2))
+    }</pre>
+  </div>`;
+
+  // stats row
+  html += `<div style="display:flex;gap:16px;flex-wrap:wrap">
+    <span class="chip chip-teal">&#128196; ${data.total_word_count || 0} words</span>
+    <span class="chip chip-amber">&#9200; ~${data.estimated_duration_s || 0}s</span>
+    <span class="chip chip-purple">v${data.script_version || '1.0'}</span>
+  </div>`;
+
+  html += '</div>'; // .script-sections
+  body.innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════
+   ESCAPE HTML (prevent XSS from LLM output)
+═══════════════════════════════════════════════════ */
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+/* ═══════════════════════════════════════════════════
+   HANDLE SSE EVENTS
+═══════════════════════════════════════════════════ */
+function handleEvent(ev) {
+  const { stage, status, result, error } = ev;
+  const card = document.getElementById('card-' + stage);
+
+  if (status === 'running') {
+    setStatus(stage, 'running', 'running…');
+    if (card) card.classList.add('running-card');
+    addTrace(stage, 'running', 'running');
+  }
+
+  if (status === 'done') {
+    setStatus(stage, 'done', '✓ done');
+    if (card) {
+      card.classList.remove('running-card');
+      card.classList.add('done-card');
+    }
+    addTrace(stage, 'done', 'done');
+
+    // Render content
+    if (stage === 'script') {
+      renderScript(result);
+    } else if (stage === 'assembler') {
+      renderAssembler(result);
+    } else {
+      renderJson(stage, result);
+    }
+    openCard(stage);
+  }
+
+  if (status === 'error') {
+    setStatus(stage, 'error', 'error');
+    if (card) card.classList.remove('running-card');
+    addTrace(stage, 'error', 'error');
+    const body = document.getElementById('body-' + stage);
+    body.innerHTML = `<div class="error-msg">&#9888; ${escHtml(error || 'Unknown error')}</div>`;
+    openCard(stage);
+  }
+
+  if (stage === 'pipeline' && status === 'complete') {
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    const log = document.getElementById('traceLog');
+    const row = document.createElement('div');
+    row.className = 'trace-complete';
+    row.innerHTML = '&#10003; Pipeline complete in ' + elapsed + 's';
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+
+    // Re-enable button
+    const btn = document.getElementById('runBtn');
+    btn.disabled = false;
+    btn.textContent = '▶ Run Pipeline';
+    btn.classList.remove('running');
+    running = false;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER: stage 6 — File Assembly
+═══════════════════════════════════════════════════ */
+function renderAssembler(data) {
+  const body = document.getElementById('body-assembler');
+  body.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="assembler-meta">
+        <span class="chip chip-teal">&#128202; ${data.slide_count} slides</span>
+        <span class="chip chip-purple">&#128196; ${escHtml(data.output_type || '')} format</span>
+        <span class="chip chip-amber">&#128190; ${escHtml(data.filename || '')}</span>
+      </div>
+      <a href="${escHtml(data.download_url)}"
+         download="${escHtml(data.filename)}"
+         class="download-btn">
+        &#11015; Download PowerPoint
+      </a>
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   MAIN: fetch SSE stream via ReadableStream
+   WHY fetch instead of EventSource?
+   EventSource only supports GET. Our route is POST
+   (we need to send a JSON body). So we use the Fetch
+   API and manually parse the text/event-stream format.
+═══════════════════════════════════════════════════ */
+async function runPipeline() {
+  if (running) return;
+  running = true;
+  startTime = Date.now();
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Running…';
+  btn.classList.add('running');
+
+  resetAll();
+
+  const payload = {
+    prompt:     document.getElementById('promptInput').value.trim(),
+    grade:      document.getElementById('gradeSelect').value,
+    domain:     document.getElementById('domainSelect').value,
+    outputType: document.getElementById('outputSelect').value,
+  };
+
+  try {
+    const response = await fetch('/api/run', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error('HTTP ' + response.status);
+    }
+
+    // ReadableStream lets us process data as it arrives,
+    // byte by byte, without waiting for the full response.
+    const reader  = response.body.getReader();
+    const decoder = new TextDecoder();
+    let   buffer  = '';  // accumulate partial chunks
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      // value is a Uint8Array — decode it to a string
+      buffer += decoder.decode(value, { stream: true });
+
+      // SSE format: each event is "data: {...}\n\n"
+      // Split on double-newline to get complete events
+      const parts = buffer.split('\n\n');
+
+      // Last part might be incomplete — keep it in the buffer
+      buffer = parts.pop();
+
+      for (const part of parts) {
+        // Each part may have multiple "data: " lines
+        for (const line of part.split('\n')) {
+          if (line.startsWith('data: ')) {
+            try {
+              const ev = JSON.parse(line.slice(6));
+              handleEvent(ev);
+            } catch (_) {
+              // Malformed JSON from LLM? Skip and continue.
+            }
+          }
+        }
+      }
+    }
+  } catch (err) {
+    const log = document.getElementById('traceLog');
+    const row = document.createElement('div');
+    row.className = 'trace-row trace-error';
+    row.textContent = 'Fatal error: ' + err.message;
+    log.appendChild(row);
+  } finally {
+    // Ensure button is always re-enabled even on network errors
+    if (running) {
+      btn.disabled = false;
+      btn.textContent = '▶ Run Pipeline';
+      btn.classList.remove('running');
+      running = false;
+    }
+  }
+}
+</script>
+</body>
+</html>

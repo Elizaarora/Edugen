@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+google-generativeai
+python-dotenv
+httpx
+python-pptx
+matplotlib
+numpy
